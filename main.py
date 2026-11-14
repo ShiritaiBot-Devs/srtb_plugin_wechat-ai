@@ -351,10 +351,14 @@ class Entry(Plugin):
                 # subscription instead of rejecting it outright.
                 selector, hint = await self.match_configured(group)
                 if selector is None:
-                    raise PublicError(
-                        "该群尚未加入关注列表，请由主人在插件配置中添加"
-                        + (f"；疑似已改名为：{hint}，请更新关注列表配置" if hint else "")
-                    )
+                    # Naming the current watch list lets agents and owners tell an
+                    # out-of-sync instance snapshot from a genuinely unwatched group.
+                    message = "该群尚未加入关注列表，请由主人在插件配置中添加"
+                    if self.groups:
+                        message += f"；当前关注列表：{'、'.join(self.groups)}"
+                    if hint:
+                        message += f"；疑似已改名为：{hint}，请更新关注列表配置"
+                    raise PublicError(message)
             group = selector
         return await self.resolve(group)
 

@@ -319,8 +319,12 @@ async def test_display_name_without_cached_username_is_rejected(wechat):
     _, plugin, box = wechat
     box["display"] = "新通知群"
     # Without a cached username there is nothing to map the display name back to yet.
-    with pytest.raises(PublicError, match="关注列表"):
+    with pytest.raises(PublicError) as exc:
         await plugin.history(OWNER, {"group": "新通知群"})
+    message = str(exc.value)
+    # The chatroom exists but is simply not configured: list the watch list, no rename hint.
+    assert "当前关注列表：通知群" in message
+    assert "疑似已改名" not in message
     assert not plugin.state.get("通知群")
 
 
